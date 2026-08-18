@@ -1,0 +1,15 @@
+# 不要提交敏感信息
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 数据库
+expenses.db
+expenses.db-wal
+expenses.db-shm
+
+# 系统
+.DS_Store
