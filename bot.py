@@ -1,5 +1,6 @@
 """Discord bot：记账命令 + 通知。"""
 import datetime as _dt
+import logging
 import re
 
 import discord
@@ -8,6 +9,8 @@ from discord import app_commands
 from config import Config
 from db import DB
 from imports import PARSERS
+
+log = logging.getLogger("bot")
 
 
 async def notify(bot, cfg: Config, text: str):
@@ -19,7 +22,7 @@ async def notify(bot, cfg: Config, text: str):
         try:
             await ch.send(text)
         except Exception as e:
-            print("通知发送失败:", e)
+            log.warning("通知发送失败: %s", e)
 
 
 def create_bot(cfg: Config, db: DB):
@@ -35,15 +38,15 @@ def create_bot(cfg: Config, db: DB):
 
     @bot.event
     async def on_ready():
-        print(f"Bot 已登录: {bot.user}")
+        log.info("Bot 已登录: %s", bot.user)
         if cfg.guild_id:
             guild = discord.Object(id=int(cfg.guild_id))
             tree.copy_global_to(guild=guild)
             await tree.sync(guild=guild)
-            print(f"已同步斜杠命令到服务器 {cfg.guild_id}")
+            log.info("已同步斜杠命令到服务器 %s", cfg.guild_id)
         else:
             await tree.sync()
-            print("已同步全局命令（生效可能需要几分钟）")
+            log.info("已同步全局命令（生效可能需要几分钟）")
 
     @tree.command(name="add", description="手动记一笔（正数=支出，负数=收入）")
     @app_commands.describe(amount="金额（元）", merchant="商户/用途", category="分类，默认未分类", note="备注，可选")

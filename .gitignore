@@ -11,5 +11,8 @@ expenses.db
 expenses.db-wal
 expenses.db-shm
 
+# 日志
+logs/
+
 # 系统
 .DS_Store
