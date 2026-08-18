@@ -89,6 +89,23 @@ journalctl -u expenses-tracker -f
 
 Webhook 端口（默认 8080）如需公网访问，记得在云厂商安全组放行，或用 nginx 反代 + HTTPS。
 
+### 数据库文件在哪？需要单独部署吗？
+
+不需要。本项目用的是 **SQLite**——数据库就是**一个文件**（`expenses.db`），程序打开这个文件直接用，没有独立的数据库服务（不用装 MySQL/PostgreSQL）。
+
+- **本地跑** → 数据存在本机项目目录的 `expenses.db`；
+- **服务器跑** → 服务器上首次启动会自动创建 `/opt/expenses-tracker/expenses.db`（想换位置就在服务器的 `.env` 里设 `DB_PATH`）。
+
+⚠️ **本地和服务器是两个独立的库，不会自动同步**。部署时二选一：
+
+1. **以服务器为准（推荐）**：直接部署，服务器从空库开始，之后所有账单都在服务器上用 `/import` 导入（你本地目前只有测试数据的话，这样最干净）；
+2. **保留本地数据**：把本地的 `expenses.db` 拷到服务器：
+   ```bash
+   scp expenses.db user@服务器:/opt/expenses-tracker/
+   ```
+
+（PyCharm 里看到的"Data Source"只是它的查看/编辑工具，指向的就是这个文件，不是另一个数据库，不影响部署。）
+
 ## 账单导出与导入（核心流程）
 
 ### 支付宝
