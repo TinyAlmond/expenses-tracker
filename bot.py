@@ -6,6 +6,7 @@ import re
 import discord
 from discord import app_commands
 
+from chat import Chat
 from config import Config
 from db import DB
 from imports import PARSERS
@@ -27,8 +28,17 @@ async def notify(bot, cfg: Config, text: str):
 
 def create_bot(cfg: Config, db: DB):
     intents = discord.Intents.default()
+    intents.message_content = True  # 需要读取普通消息内容
     bot = discord.Client(intents=intents)
     tree = app_commands.CommandTree(bot)
+
+    # 初始化对话模块（没有 API key 则跳过，仅保留斜杠命令）
+    chat = None
+    if cfg.deepseek_api_key:
+        chat = Chat(api_key=cfg.deepseek_api_key, db=db, base_url=cfg.deepseek_base_url)
+        log.info("自然语言对话已启用（DeepSeek API）")
+    else:
+        log.warning("DEEPSEEK_API_KEY 未配置，自然语言对话不可用，仅支持斜杠命令")
 
     def allowed(interaction: discord.Interaction) -> bool:
         return interaction.user.id in cfg.allowed_user_ids
@@ -179,5 +189,33 @@ def create_bot(cfg: Config, db: DB):
         )
         embed = discord.Embed(title="📒 记账助手命令", description=text, color=0x57F287)
         await interaction.response.send_message(embed=embed)
+
+    @bot.event
+    async def on_message(message: discord.Message):
+        # 忽略 bot 自己的消息
+        if message.author.bot:
+            return
+        # 只允许指定用户
+        if message.author.id not in cfg.allowed_user_ids:
+            return
+        # 没有对话模块则忽略
+        if chat is None:
+            return
+        # 只响应 DM 或 @bot 的消息（不干扰群聊正常对话）
+        is_dm = isinstance(message.channel, discord.DMChannel)
+        is_mention = bot.user in message.mentions if bot.user else False
+        if not is_dm and not is_mention:
+            return
+        # 去掉 @bot 的 mention 部分，取纯文本
+        text = message.content
+        if is_mention and bot.user:
+            text = text.replace(f"<@{bot.user.id}>", "").replace(f"<@!{bot.user.id}>", "").strip()
+        if not text:
+            return
+        async with message.channel.typing():
+            reply = await chat.handle(message.author.id, text)
+        # Discord 单条消息上限 2000 字符
+        for i in range(0, len(reply), 2000):
+            await message.reply(reply[i:i + 2000], mention_author=False)
 
     return bot

@@ -40,6 +40,10 @@ class Config:
         self.import_include_card_payments = (
             _get("IMPORT_INCLUDE_CARD_PAYMENTS", "1").strip() == "1"
         )
+        self.deepseek_api_key = _get("DEEPSEEK_API_KEY", "").strip()
+        self.deepseek_base_url = (
+            _get("DEEPSEEK_BASE_URL", "").strip() or "https://api.deepseek.com/v1"
+        )
 
         ids = []
         for k in ("user_id_me", "user_id_longlong"):
